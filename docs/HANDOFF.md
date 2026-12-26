@@ -49,3 +49,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs nl-toeslagen-check
 ## 已知限制與下一步
 - 本計算機採官方公開線性／分段參數估算，實際核定仍以 Belastingdienst *Mijn Toeslagen* 為準。
 - 轉正式版（移除 `Beta`）前需補齊 18 語系 UI 與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T21:44:02.157Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/nl-toeslagen-check（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/nl-toeslagen-check/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs nl-toeslagen-check --sync --queue` 投遞至 `webApps` 待合批收錄。
