@@ -1,0 +1,1662 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="NL Toeslagen Estimator — estimate Netherlands 2025–2026 Zorgtoeslag (healthcare allowance) and Huurtoeslag (rent allowance) offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NL Toeslagen Estimator">
+  <meta property="og:description" content="Estimate Dutch Zorgtoeslag and Huurtoeslag monthly allowances, income phase-outs, rent caps, and Box 3 asset limits offline.">
+  <title>NL Toeslagen Estimator</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --huur: #3b6e8c;
+  --zorg: #b87b22;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="partial"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="assetsOver"],
+.status-pill[data-status="rentCap2025"],
+.status-pill[data-status="none"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#totalMonthlyValue {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.split-tile {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: grid;
+  gap: 3px;
+}
+
+.split-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.split-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.split-top strong {
+  font-size: 1.12rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.78rem; line-height: 1.3 }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.seg-row {
+  display: grid;
+  gap: 6px;
+}
+.seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+
+.seg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 8px;
+  min-height: 46px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 50px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+.swatch-total { background: var(--accent) }
+.swatch-huur { background: var(--huur) }
+.swatch-zorg { background: var(--zorg) }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#toeslagenSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .toggle-grid { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .split-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.share-top {
+  width: 100%;
+  margin-top: 12px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">NL Toeslagen Estimator</strong>
+          <span class="region-badge" data-text="regionBadge">NL Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated monthly allowance</span>
+        <span id="statusPill" class="status-pill" data-status="eligible">Eligible estimate</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalMonthlyValue" dir="ltr">€0 / mo</output>
+        <span id="totalAnnualValue" class="sub-metric" dir="ltr"></span>
+      </div>
+      <div class="split-grid">
+        <div class="split-tile">
+          <div class="split-top">
+            <span class="split-name" data-text="zorgTitle">Zorgtoeslag</span>
+            <strong id="zorgMonthlyValue" class="num" dir="ltr">€0</strong>
+          </div>
+          <small id="zorgNote" class="muted"></small>
+        </div>
+        <div class="split-tile">
+          <div class="split-top">
+            <span class="split-name" data-text="huurTitle">Huurtoeslag</span>
+            <strong id="huurMonthlyValue" class="num" dir="ltr">€0</strong>
+          </div>
+          <small id="huurNote" class="muted"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="toggle-grid">
+        <div class="field">
+          <span class="label" data-text="yearLabel">Tax year</span>
+          <div class="seg-row seg-2" role="group">
+            <button type="button" class="seg-btn" data-year="2026" data-text="year2026">2026 (New Huurtoeslag)</button>
+            <button type="button" class="seg-btn" data-year="2025" data-text="year2025">2025</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="ageLabel">Age bracket</span>
+          <div class="seg-row seg-2" role="group">
+            <button id="ageAdultBtn" type="button" class="seg-btn" data-age="adult">21+ years</button>
+            <button id="ageYouthBtn" type="button" class="seg-btn" data-age="youth">18–20 (Youth)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="householdLabel">Household</span>
+        <div class="seg-row seg-3" role="group">
+          <button type="button" class="seg-btn" data-hh="single" data-text="hhSingle">Single (1p)</button>
+          <button type="button" class="seg-btn" data-hh="partner" data-text="hhPartner">Partner (2p)</button>
+          <button type="button" class="seg-btn" data-hh="family" data-text="hhFamily">Household (3+p)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="income" class="label" data-text="incomeLabel">Annual gross / Toetsingsinkomen (€/yr)</label>
+          <div class="stepper">
+            <button id="incomeDown" type="button" aria-label="-1000">−1k</button>
+            <input id="income" type="number" inputmode="numeric" min="0" max="120000" step="500" value="30000">
+            <button id="incomeUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+          <input id="incomeRange" type="range" min="0" max="75000" step="500" value="30000" aria-label="Annual income slider">
+        </div>
+
+        <div class="field">
+          <label for="rent" class="label" data-text="rentLabel">Monthly basic rent / Kale huur (€/mo)</label>
+          <div class="stepper">
+            <button id="rentDown" type="button" aria-label="-25">−25</button>
+            <input id="rent" type="number" inputmode="decimal" min="0" max="2500" step="10" value="780">
+            <button id="rentUp" type="button" aria-label="+25">+25</button>
+          </div>
+          <input id="rentRange" type="range" min="0" max="1400" step="10" value="780" aria-label="Monthly rent slider">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="assets" class="label" data-text="assetsLabel">Box 3 savings &amp; assets on 1 Jan (€)</label>
+        <div class="stepper stepper-wide">
+          <button id="assetsDown" type="button" aria-label="-5000">−5k</button>
+          <input id="assets" type="number" inputmode="numeric" min="0" max="500000" step="1000" value="12000">
+          <button id="assetsUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Allowance vs. Annual Income (€15k–€60k)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-total"></i><span data-text="chartLegendTotal">Total</span></span>
+          <span class="leg-item"><i class="swatch swatch-huur"></i><span data-text="chartLegendHuur">Huur</span></span>
+          <span class="leg-item"><i class="swatch swatch-zorg"></i><span data-text="chartLegendZorg">Zorg</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="toeslagenSvg" viewBox="0 0 640 246" role="img" aria-label="Toeslagen curve chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="thZorgIncome">Zorg income cap</span>
+          <strong id="thZorgIncome" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="thZorgAssets">Zorg asset limit</span>
+          <strong id="thZorgAssets" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="thHuurRent">Huur rent cap</span>
+          <strong id="thHuurRent" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="thHuurAssets">Huur asset limit</span>
+          <strong id="thHuurAssets" class="num" dir="ltr">€0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">2025–2026 Official Rules &amp; 2026 Reform</h3>
+      <p data-text="rulesNote1"></p>
+      <p data-text="rulesNote2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nl-toeslagen-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Netherlands-specific app: UI supports Dutch (nl) + English (en) only.
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "NL Toeslagen Estimator",
+    "regionBadge": "NL Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "heroLabel": "Estimated monthly allowance",
+    "perMonthUnit": "/ mo",
+    "annualEquiv": "= €{annual} / yr total",
+    "statusEligible": "Eligible estimate",
+    "statusPartial": "Partial / capped",
+    "statusAssetsOver": "Over Box 3 asset limit",
+    "statusRentCap2025": "Above 2025 rent ceiling",
+    "statusNone": "€0 at this input",
+    "zorgTitle": "Zorgtoeslag",
+    "huurTitle": "Huurtoeslag",
+    "zorgSubOk": "Max €{max}/mo · Cap €{cap}",
+    "zorgSubIncome": "Above €{cap} income limit",
+    "zorgSubAssets": "Above €{assets} asset limit",
+    "huurSubOk": "Rent cap €{rentCap}",
+    "huurSubCapped2026": "2026 rule: capped at €{rentCap}",
+    "huurSubRent2025": "2025 cliff: > €{rentCap} = €0",
+    "huurSubAssets": "Above €{assets} asset limit",
+    "huurSubIncome": "Phased out by income",
+    "huurSubLowRent": "Rent below basishuur",
+    "huurSubNoRent": "Enter monthly rent",
+    "yearLabel": "Tax year",
+    "year2026": "2026 (New Huurtoeslag)",
+    "year2025": "2025",
+    "ageLabel": "Age bracket",
+    "ageAdult2026": "21+ years",
+    "ageYouth2026": "18–20 (Youth)",
+    "ageAdult2025": "23+ years",
+    "ageYouth2025": "18–22 (Youth)",
+    "householdLabel": "Household",
+    "hhSingle": "Single (1p)",
+    "hhPartner": "Partner (2p)",
+    "hhFamily": "Household (3+p)",
+    "incomeLabel": "Annual gross / Toetsingsinkomen (€/yr)",
+    "rentLabel": "Monthly basic rent / Kale huur (€/mo)",
+    "assetsLabel": "Box 3 savings & assets on 1 Jan (€)",
+    "chartTitle": "Allowance vs. Annual Income (€15k–€60k)",
+    "chartLegendTotal": "Total",
+    "chartLegendHuur": "Huur",
+    "chartLegendZorg": "Zorg",
+    "thZorgIncome": "Zorg income cap",
+    "thZorgAssets": "Zorg asset limit",
+    "thHuurRent": "Huur rent cap",
+    "thHuurAssets": "Huur asset limit",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Netherlands 2025–2026 Belastingdienst rules). Not official tax, financial, or legal advice.",
+    "rulesHeading": "2025–2026 Official Rules & 2026 Reform",
+    "rulesNote1": "2026 Huurtoeslag reform: The hard rent ceiling (€900.07 in 2025) is removed—rents above €932.93 remain eligible (calculated up to €932.93), youth age lowers from 23 to 21, service costs are excluded (pure kale huur), and taper is linear.",
+    "rulesNote2": "Sources: Belastingdienst / Dienst Toeslagen 2025–2026 statutory parameters (Zorgtoeslag standaardpremie €2,112.88 / €2,119, income caps €39,719–€51,142; Huurtoeslag Box 3 asset limits €37,395–€76,958).",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Strictly built for the Netherlands (NL) Zorgtoeslag & Huurtoeslag system. All figures stay on your device only. Confirm final entitlement via Mijn Toeslagen on belastingdienst.nl.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "NL Toeslagen Estimator ({year} · {hh})\nIncome: €{income}/yr · Rent: €{rent}/mo · Assets: €{assets}\nZorgtoeslag: €{zorg}/mo · Huurtoeslag: €{huur}/mo\nEstimated total: €{total}/mo (€{annual}/yr)"
+  },
+  "nl": {
+    "name": "Nederlands",
+    "appTitle": "NL Toeslagen-schatter",
+    "regionBadge": "Alleen NL",
+    "language": "Taal",
+    "auto": "Automatisch",
+    "help": "Uitleg & regels",
+    "close": "Sluiten",
+    "share": "Delen",
+    "shareCopied": "Link gekopieerd.",
+    "shareFailed": "Kan link niet delen of kopiëren.",
+    "heroLabel": "Geschatte toeslag per maand",
+    "perMonthUnit": "/ mnd",
+    "annualEquiv": "= €{annual} / jr totaal",
+    "statusEligible": "Indicatie met recht",
+    "statusPartial": "Gedeeltelijk / gemaximeerd",
+    "statusAssetsOver": "Boven vermogensgrens",
+    "statusRentCap2025": "Boven huurgrens 2025",
+    "statusNone": "€0 bij deze invoer",
+    "zorgTitle": "Zorgtoeslag",
+    "huurTitle": "Huurtoeslag",
+    "zorgSubOk": "Max €{max}/mnd · Grens €{cap}",
+    "zorgSubIncome": "Boven inkomensgrens €{cap}",
+    "zorgSubAssets": "Boven vermogensgrens €{assets}",
+    "huurSubOk": "Rekengrens €{rentCap}",
+    "huurSubCapped2026": "Regel 2026: begrensd op €{rentCap}",
+    "huurSubRent2025": "Grens 2025: > €{rentCap} = €0",
+    "huurSubAssets": "Boven vermogensgrens €{assets}",
+    "huurSubIncome": "Afgebouwd door inkomen",
+    "huurSubLowRent": "Huur onder basishuur",
+    "huurSubNoRent": "Vul kale huur in",
+    "yearLabel": "Berekeningsjaar",
+    "year2026": "2026 (Nieuwe huurtoeslag)",
+    "year2025": "2025",
+    "ageLabel": "Leeftijdsgroep",
+    "ageAdult2026": "21+ jaar",
+    "ageYouth2026": "18–20 (Jongere)",
+    "ageAdult2025": "23+ jaar",
+    "ageYouth2025": "18–22 (Jongere)",
+    "householdLabel": "Huishouden",
+    "hhSingle": "Alleenstaand (1p)",
+    "hhPartner": "Partner (2p)",
+    "hhFamily": "Huishouden (3+p)",
+    "incomeLabel": "Toetsingsinkomen per jaar (€/jr)",
+    "rentLabel": "Kale huur per maand (€/mnd)",
+    "assetsLabel": "Box 3-vermogen op 1 januari (€)",
+    "chartTitle": "Toeslag vs. jaarinkomen (€15k–€60k)",
+    "chartLegendTotal": "Totaal",
+    "chartLegendHuur": "Huur",
+    "chartLegendZorg": "Zorg",
+    "thZorgIncome": "Zorg inkomensgrens",
+    "thZorgAssets": "Zorg vermogensgrens",
+    "thHuurRent": "Huur rekengrens",
+    "thHuurAssets": "Huur vermogensgrens",
+    "copySummary": "Overzicht kopiëren",
+    "reset": "Herstellen",
+    "copied": "Overzicht gekopieerd.",
+    "copyFallback": "Kopiëren mislukt. Selecteer de tekst op het scherm.",
+    "resetDone": "Invoer hersteld.",
+    "undo": "Ongedaan maken",
+    "disclaimerShort": "Alleen lokale indicatie (Belastingdienst-normen 2025–2026 NL). Geen officieel fiscaal of juridisch advies.",
+    "rulesHeading": "Normen 2025–2026 & hervorming 2026",
+    "rulesNote1": "Huurtoeslag 2026: de harde huurgrens (€900,07 in 2025) vervalt—boven €932,93 blijft recht bestaan (berekend tot €932,93), jongerengrens gaat van 23 naar 21 jaar, servicekosten tellen niet meer mee en afbouw is lineair.",
+    "rulesNote2": "Bronnen: Belastingdienst / Dienst Toeslagen 2025–2026 (standaardpremie zorg €2.112,88 / €2.119, inkomensgrens €39.719–€51.142; vermogensgrens huurtoeslag €37.395–€76.958).",
+    "regionHeading": "Toepassingsgebied & disclaimer",
+    "regionNotice": "Uitsluitend bedoeld voor de Nederlandse (NL) zorg- en huurtoeslag. Alle gegevens blijven lokaal op uw apparaat. Controleer uw definitieve recht via Mijn Toeslagen op belastingdienst.nl.",
+    "pastTitle": "Versiegeschiedenis",
+    "pastCurrent": "Huidige versie",
+    "pastHint": "Open een vaste versie in een nieuw tabblad met aparte instellingen, of download het HTML-bestand. De huidige app blijft ongewijzigd.",
+    "openPast": "Openen",
+    "savePast": "Downloaden",
+    "pastAll": "Alle versies tonen",
+    "pastLoading": "Laden…",
+    "pastEmpty": "Geen eerdere versies beschikbaar.",
+    "pastUnavailable": "Maak verbinding met internet en open de versiegeschiedenis opnieuw.",
+    "installApple": "Tik in Safari op Deel → Zet op beginscherm → Voeg toe.",
+    "installAndroid": "Open in Chrome het menu ⋮ en kies App installeren of Toevoegen aan startscherm.",
+    "download": "Offline HTML downloaden",
+    "browserUpdates": "Uw browser controleert op updates wanneer u deze pagina opent.",
+    "updates": "Kies voor geïnstalleerde apps ‘Controleren op updates en installeren’. De nieuwe versie werkt bij de volgende keer openen.",
+    "downloadHelp": "Slaat de huidige versie op als offline HTML-bestand. Dit werkt de geïnstalleerde app niet bij.",
+    "fixedVersion": "Dit HTML-bestand werkt zichzelf nooit bij, ook niet online. Download opnieuw voor een nieuwere versie.",
+    "author": "TaiOne klinkt als Taiwan. Als deze kleine tools je dag iets makkelijker maken, brengen ze Taiwan hopelijk iets dichter bij je hart.",
+    "moreApps": "Meer apps van TaiOne ↗",
+    "moreAppsAria": "Meer apps van TaiOne (opent in nieuw tabblad)",
+    "feedback": "Probleem melden / suggestie / wens",
+    "checkUpdate": "Controleren op updates en installeren",
+    "checking": "Controleren…",
+    "latest": "Al bijgewerkt naar de nieuwste versie.",
+    "updated": "Update opgeslagen. Wordt actief bij heropenen.",
+    "updateFailed": "Update mislukt. Probeer later opnieuw.",
+    "summaryTemplate": "NL Toeslagen-schatter ({year} · {hh})\nInkomen: €{income}/jr · Huur: €{rent}/mnd · Vermogen: €{assets}\nZorgtoeslag: €{zorg}/mnd · Huurtoeslag: €{huur}/mnd\nGeschat totaal: €{total}/mnd (€{annual}/jr)"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Official Belastingdienst / Dienst Toeslagen 2025 & 2026 parameters (EUR).
+const RULES = Object.freeze({
+  2026: Object.freeze({
+    year: 2026,
+    zorg: Object.freeze({
+      standaardpremie: 2119,
+      drempelinkomen: 29736,
+      normPctSingle: 0.01912,
+      normPctPartner: 0.04289,
+      afbouwPct: 0.13730,
+      maxMonthlySingle: 129,
+      maxMonthlyPartner: 246,
+      maxIncomeSingle: 40857,
+      maxIncomePartner: 51142,
+      maxAssetsSingle: 146011,
+      maxAssetsPartner: 184633
+    }),
+    huur: Object.freeze({
+      hardMaxRentCutoff: false,
+      youthAgeLimit: 21,
+      maxRentAdult: 932.93,
+      maxRentYouth: 498.20,
+      kwaliteitskortingsgrens: 498.20,
+      aftoppingsgrensLow: 713.02,
+      aftoppingsgrensHigh: 764.14,
+      topTierAllowedForAll: true,
+      basishuurSingle: 202.52,
+      basishuurMulti: 200.71,
+      ijkpuntSingle: 23425,
+      ijkpuntMulti: 31500,
+      afbouwRateSingle: 0.27,
+      afbouwRateMulti: 0.22,
+      maxAssetsSingle: 38479,
+      maxAssetsPartner: 76958
+    })
+  }),
+  2025: Object.freeze({
+    year: 2025,
+    zorg: Object.freeze({
+      standaardpremie: 2112.88,
+      drempelinkomen: 28406,
+      normPctSingle: 0.01896,
+      normPctPartner: 0.04273,
+      afbouwPct: 0.1370,
+      maxMonthlySingle: 131,
+      maxMonthlyPartner: 250,
+      maxIncomeSingle: 39719,
+      maxIncomePartner: 50206,
+      maxAssetsSingle: 141896,
+      maxAssetsPartner: 179429
+    }),
+    huur: Object.freeze({
+      hardMaxRentCutoff: true,
+      youthAgeLimit: 23,
+      maxRentAdult: 900.07,
+      maxRentYouth: 477.20,
+      kwaliteitskortingsgrens: 477.20,
+      aftoppingsgrensLow: 682.96,
+      aftoppingsgrensHigh: 731.93,
+      topTierAllowedForAll: false,
+      basishuurSingle: 202.00,
+      basishuurMulti: 200.00,
+      ijkpuntSingle: 22400,
+      ijkpuntMulti: 30400,
+      afbouwRateSingle: 0.285,
+      afbouwRateMulti: 0.235,
+      maxAssetsSingle: 37395,
+      maxAssetsPartner: 74790
+    })
+  })
+});
+
+const CHART_MIN = 15000;
+const CHART_MAX = 60000;
+const CHART_STEP = 1000;
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(input = {}) {
+  const year = Number(input.year) === 2025 ? 2025 : 2026;
+  const household = ['single', 'partner', 'family'].includes(input.household) ? input.household : 'single';
+  const ageGroup = input.ageGroup === 'youth' ? 'youth' : 'adult';
+  const income = Math.round(clampNumber(input.income, 0, 120000, 30000));
+  const rent = Math.round(clampNumber(input.rent, 0, 2500, 780) * 100) / 100;
+  const assets = Math.round(clampNumber(input.assets, 0, 500000, 12000));
+  return { year, household, ageGroup, income, rent, assets };
+}
+
+function computeZorgtoeslag(cfg, rule) {
+  const z = rule.zorg;
+  const hasPartner = cfg.household !== 'single';
+  const maxIncome = hasPartner ? z.maxIncomePartner : z.maxIncomeSingle;
+  const maxAssets = hasPartner ? z.maxAssetsPartner : z.maxAssetsSingle;
+  const maxMonthly = hasPartner ? z.maxMonthlyPartner : z.maxMonthlySingle;
+
+  if (cfg.assets > maxAssets) {
+    return { monthly: 0, reason: 'assets', maxIncome, maxAssets, maxMonthly };
+  }
+  if (cfg.income > maxIncome) {
+    return { monthly: 0, reason: 'income', maxIncome, maxAssets, maxMonthly };
+  }
+
+  const totalStandaard = hasPartner ? 2 * z.standaardpremie : z.standaardpremie;
+  const normPct = hasPartner ? z.normPctPartner : z.normPctSingle;
+  const baseNorm = normPct * z.drempelinkomen;
+  const excess = Math.max(0, cfg.income - z.drempelinkomen);
+  const normpremie = baseNorm + z.afbouwPct * excess;
+  const annual = Math.max(0, totalStandaard - normpremie);
+
+  if (annual < 24) {
+    return { monthly: 0, reason: 'income', maxIncome, maxAssets, maxMonthly };
+  }
+  const monthly = Math.min(maxMonthly, Math.round(annual / 12));
+  return { monthly, reason: 'eligible', maxIncome, maxAssets, maxMonthly };
+}
+
+function computeHuurtoeslag(cfg, rule) {
+  const h = rule.huur;
+  const hasPartner = cfg.household !== 'single';
+  const maxRent = cfg.ageGroup === 'youth' ? h.maxRentYouth : h.maxRentAdult;
+  const maxAssets = hasPartner ? h.maxAssetsPartner : h.maxAssetsSingle;
+  const basishuur = hasPartner ? h.basishuurMulti : h.basishuurSingle;
+  const aftop = cfg.household === 'family' ? h.aftoppingsgrensHigh : h.aftoppingsgrensLow;
+
+  if (cfg.rent <= 0) {
+    return { monthly: 0, reason: 'noRent', maxRent, maxAssets, rentCapped2026: false };
+  }
+  if (cfg.assets > maxAssets) {
+    return { monthly: 0, reason: 'assets', maxRent, maxAssets, rentCapped2026: false };
+  }
+  if (h.hardMaxRentCutoff && cfg.rent > maxRent) {
+    return { monthly: 0, reason: 'rentCap2025', maxRent, maxAssets, rentCapped2026: false };
+  }
+
+  const rentCapped2026 = !h.hardMaxRentCutoff && cfg.rent > maxRent;
+  const reckonRent = Math.min(cfg.rent, maxRent);
+  if (reckonRent <= basishuur) {
+    return { monthly: 0, reason: 'lowRent', maxRent, maxAssets, rentCapped2026 };
+  }
+
+  const t1End = Math.min(reckonRent, h.kwaliteitskortingsgrens);
+  const tier1 = Math.max(0, t1End - basishuur) * 1.00;
+
+  const t2End = Math.min(reckonRent, aftop);
+  const tier2 = Math.max(0, t2End - h.kwaliteitskortingsgrens) * 0.65;
+
+  let tier3 = 0;
+  if (cfg.ageGroup === 'adult' && (h.topTierAllowedForAll || !hasPartner)) {
+    tier3 = Math.max(0, reckonRent - aftop) * 0.40;
+  }
+
+  const maxHuurMonthly = tier1 + tier2 + tier3;
+  const ijkpunt = hasPartner ? h.ijkpuntMulti : h.ijkpuntSingle;
+  const afbouwRate = hasPartner ? h.afbouwRateMulti : h.afbouwRateSingle;
+  const monthlyReduction = (Math.max(0, cfg.income - ijkpunt) * afbouwRate) / 12;
+  const netMonthly = Math.max(0, maxHuurMonthly - monthlyReduction);
+
+  if (netMonthly < 2) {
+    return { monthly: 0, reason: 'income', maxRent, maxAssets, rentCapped2026 };
+  }
+  return {
+    monthly: Math.round(netMonthly),
+    reason: 'eligible',
+    maxRent,
+    maxAssets,
+    rentCapped2026
+  };
+}
+
+function evaluateToeslagen(input = {}) {
+  const cfg = normalizeConfig(input);
+  const rule = RULES[cfg.year];
+  const zorg = computeZorgtoeslag(cfg, rule);
+  const huur = computeHuurtoeslag(cfg, rule);
+  const totalMonthly = zorg.monthly + huur.monthly;
+
+  let status = 'none';
+  if (totalMonthly > 0) status = 'eligible';
+  else if (zorg.reason === 'assets' && huur.reason === 'assets') status = 'assetsOver';
+  else if (huur.reason === 'rentCap2025' && zorg.monthly === 0) status = 'rentCap2025';
+  else status = 'none';
+
+  return {
+    config: cfg,
+    rule,
+    zorg,
+    huur,
+    totalMonthly,
+    totalAnnual: totalMonthly * 12,
+    status
+  };
+}
+
+function buildIncomeCurve(input = {}) {
+  const cfg = normalizeConfig(input);
+  const points = [];
+  for (let inc = CHART_MIN; inc <= CHART_MAX; inc += CHART_STEP) {
+    const res = evaluateToeslagen({ ...cfg, income: inc });
+    points.push({
+      income: inc,
+      zorg: res.zorg.monthly,
+      huur: res.huur.monthly,
+      total: res.totalMonthly
+    });
+  }
+  return points;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    RULES,
+    CHART_MIN,
+    CHART_MAX,
+    normalizeConfig,
+    evaluateToeslagen,
+    buildIncomeCurve
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'nl-toeslagen-check.language';
+const stateKey = 'nl-toeslagen-check.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  year: 2026,
+  household: 'single',
+  ageGroup: 'adult',
+  income: 30000,
+  rent: 780,
+  assets: 12000
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function fmtEuro(val, decimals = 0) {
+  const num = Number(val) || 0;
+  const loc = currentLang() === 'nl' ? 'nl-NL' : 'en-US';
+  return '€' + num.toLocaleString(loc, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'nl-toeslagen-check', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    showToast(t.shareFailed);
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('toeslagenSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 246;
+  const pad = { top: 28, right: 20, bottom: 28, left: 50 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const points = buildIncomeCurve(state);
+  const peak = Math.max(400, ...points.map(p => p.total));
+  const maxY = Math.ceil(peak / 100) * 100;
+
+  const xOf = inc => pad.left + ((Math.min(CHART_MAX, Math.max(CHART_MIN, inc)) - CHART_MIN) / (CHART_MAX - CHART_MIN)) * plotW;
+  const yOf = val => pad.top + (1 - Math.min(maxY, Math.max(0, val)) / maxY) * plotH;
+
+  const nodes = [];
+  const stepY = maxY <= 600 ? 150 : 200;
+  for (let v = 0; v <= maxY; v += stepY) {
+    const y = yOf(v);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, '€' + v));
+  }
+
+  for (let inc = 15000; inc <= 60000; inc += 15000) {
+    const x = xOf(inc);
+    nodes.push(svgEl('text', {
+      x, y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, '€' + (inc / 1000) + 'k'));
+  }
+
+  // Zorgtoeslag income cutoff vertical line
+  const zorgCap = result.zorg.maxIncome;
+  if (zorgCap >= CHART_MIN && zorgCap <= CHART_MAX) {
+    const zx = xOf(zorgCap);
+    nodes.push(svgEl('line', {
+      x1: zx, y1: pad.top, x2: zx, y2: H - pad.bottom,
+      stroke: '#b87b22', 'stroke-width': 1.2, 'stroke-dasharray': '4 3'
+    }));
+    nodes.push(svgEl('text', {
+      x: zx, y: 16, 'text-anchor': 'middle', fill: '#9a5b13', 'font-size': 10.5, 'font-weight': 600
+    }, 'Zorg ' + fmtEuro(zorgCap)));
+  }
+
+  const linePts = key => points.map(p => `${xOf(p.income).toFixed(1)},${yOf(p[key]).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#b87b22', 'stroke-width': 1.8, 'stroke-dasharray': '5 3',
+    'stroke-linejoin': 'round', points: linePts('zorg')
+  }));
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#3b6e8c', 'stroke-width': 2,
+    'stroke-linejoin': 'round', points: linePts('huur')
+  }));
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.8,
+    'stroke-linejoin': 'round', points: linePts('total')
+  }));
+
+  // Current income crosshair + dot
+  const clampedInc = Math.min(CHART_MAX, Math.max(CHART_MIN, state.income));
+  const ix = xOf(clampedInc);
+  const iy = yOf(result.totalMonthly);
+  nodes.push(svgEl('line', {
+    x1: ix, y1: pad.top, x2: ix, y2: H - pad.bottom,
+    stroke: '#252f28', 'stroke-width': 1, 'stroke-opacity': 0.35
+  }));
+  nodes.push(svgEl('circle', {
+    cx: ix, cy: iy, r: 5.5,
+    fill: '#fffef9', stroke: '#252f28', 'stroke-width': 2.4
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const t = messages[currentLang()];
+  const res = evaluateToeslagen(state);
+  state = res.config;
+
+  // Dynamic age button labels for 2026 (21) vs 2025 (23)
+  el('ageAdultBtn').textContent = state.year === 2026 ? t.ageAdult2026 : t.ageAdult2025;
+  el('ageYouthBtn').textContent = state.year === 2026 ? t.ageYouth2026 : t.ageYouth2025;
+
+  // Hero card
+  let pillStatus = 'none';
+  let pillText = t.statusNone;
+  if (res.zorg.reason === 'assets' && res.huur.reason === 'assets') {
+    pillStatus = 'assetsOver';
+    pillText = t.statusAssetsOver;
+  } else if (res.huur.reason === 'rentCap2025' && res.zorg.monthly === 0) {
+    pillStatus = 'rentCap2025';
+    pillText = t.statusRentCap2025;
+  } else if (res.totalMonthly > 0) {
+    const hasCaveat = res.huur.rentCapped2026 || res.huur.reason === 'rentCap2025' || res.huur.reason === 'assets';
+    pillStatus = hasCaveat ? 'partial' : 'eligible';
+    pillText = hasCaveat ? t.statusPartial : t.statusEligible;
+  }
+  const pill = el('statusPill');
+  pill.dataset.status = pillStatus;
+  pill.textContent = pillText;
+
+  el('totalMonthlyValue').textContent = fmtEuro(res.totalMonthly) + ' ' + t.perMonthUnit;
+  el('totalAnnualValue').textContent = t.annualEquiv.replace('{annual}', Math.round(res.totalAnnual).toLocaleString(currentLang() === 'nl' ? 'nl-NL' : 'en-US'));
+
+  el('zorgMonthlyValue').textContent = fmtEuro(res.zorg.monthly);
+  const zCap = Math.round(res.zorg.maxIncome).toLocaleString(currentLang() === 'nl' ? 'nl-NL' : 'en-US');
+  const zAssets = Math.round(res.zorg.maxAssets).toLocaleString(currentLang() === 'nl' ? 'nl-NL' : 'en-US');
+  if (res.zorg.reason === 'assets') {
+    el('zorgNote').textContent = t.zorgSubAssets.replace('{assets}', zAssets);
+  } else if (res.zorg.reason === 'income') {
+    el('zorgNote').textContent = t.zorgSubIncome.replace('{cap}', zCap);
+  } else {
+    el('zorgNote').textContent = t.zorgSubOk
+      .replace('{max}', String(res.zorg.maxMonthly))
+      .replace('{cap}', zCap);
+  }
+
+  el('huurMonthlyValue').textContent = fmtEuro(res.huur.monthly);
+  const hRentCap = res.huur.maxRent.toFixed(2).replace('.', currentLang() === 'nl' ? ',' : '.');
+  const hAssets = Math.round(res.huur.maxAssets).toLocaleString(currentLang() === 'nl' ? 'nl-NL' : 'en-US');
+  if (res.huur.reason === 'noRent') el('huurNote').textContent = t.huurSubNoRent;
+  else if (res.huur.reason === 'assets') el('huurNote').textContent = t.huurSubAssets.replace('{assets}', hAssets);
+  else if (res.huur.reason === 'rentCap2025') el('huurNote').textContent = t.huurSubRent2025.replace('{rentCap}', hRentCap);
+  else if (res.huur.reason === 'lowRent') el('huurNote').textContent = t.huurSubLowRent;
+  else if (res.huur.reason === 'income') el('huurNote').textContent = t.huurSubIncome;
+  else if (res.huur.rentCapped2026) el('huurNote').textContent = t.huurSubCapped2026.replace('{rentCap}', hRentCap);
+  else el('huurNote').textContent = t.huurSubOk.replace('{rentCap}', hRentCap);
+
+  // Segmented active states
+  for (const btn of document.querySelectorAll('[data-year]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.year) === state.year));
+  }
+  for (const btn of document.querySelectorAll('[data-age]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.age === state.ageGroup));
+  }
+  for (const btn of document.querySelectorAll('[data-hh]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.hh === state.household));
+  }
+
+  // Inputs sync
+  if (document.activeElement !== el('income')) el('income').value = String(state.income);
+  el('incomeRange').value = String(Math.min(75000, state.income));
+  if (document.activeElement !== el('rent')) el('rent').value = String(state.rent);
+  el('rentRange').value = String(Math.min(1400, state.rent));
+  if (document.activeElement !== el('assets')) el('assets').value = String(state.assets);
+
+  // Threshold cells
+  el('thZorgIncome').textContent = fmtEuro(res.zorg.maxIncome);
+  el('thZorgAssets').textContent = fmtEuro(res.zorg.maxAssets);
+  el('thHuurRent').textContent = fmtEuro(res.huur.maxRent, 2);
+  el('thHuurAssets').textContent = fmtEuro(res.huur.maxAssets);
+
+  renderChart(res);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-year]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, year: Number(btn.dataset.year) });
+    saveState();
+    render();
+  };
+}
+for (const btn of document.querySelectorAll('[data-age]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, ageGroup: btn.dataset.age });
+    saveState();
+    render();
+  };
+}
+for (const btn of document.querySelectorAll('[data-hh]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, household: btn.dataset.hh });
+    saveState();
+    render();
+  };
+}
+
+function updateField(key, next) {
+  state = normalizeConfig({ ...state, [key]: next });
+  saveState();
+  render();
+}
+
+el('incomeDown').onclick = () => updateField('income', Math.max(0, state.income - 1000));
+el('incomeUp').onclick = () => updateField('income', Math.min(120000, state.income + 1000));
+el('income').oninput = () => {
+  const v = Number(el('income').value);
+  if (Number.isFinite(v) && v >= 0) updateField('income', v);
+};
+el('income').onblur = () => { el('income').value = String(state.income); };
+el('incomeRange').oninput = () => updateField('income', Number(el('incomeRange').value));
+
+el('rentDown').onclick = () => updateField('rent', Math.max(0, state.rent - 25));
+el('rentUp').onclick = () => updateField('rent', Math.min(2500, state.rent + 25));
+el('rent').oninput = () => {
+  const v = Number(el('rent').value);
+  if (Number.isFinite(v) && v >= 0) updateField('rent', v);
+};
+el('rent').onblur = () => { el('rent').value = String(state.rent); };
+el('rentRange').oninput = () => updateField('rent', Number(el('rentRange').value));
+
+el('assetsDown').onclick = () => updateField('assets', Math.max(0, state.assets - 5000));
+el('assetsUp').onclick = () => updateField('assets', Math.min(500000, state.assets + 5000));
+el('assets').oninput = () => {
+  const v = Number(el('assets').value);
+  if (Number.isFinite(v) && v >= 0) updateField('assets', v);
+};
+el('assets').onblur = () => { el('assets').value = String(state.assets); };
+
+// Direct pointer scrubbing on SVG chart
+el('toeslagenSvg').addEventListener('pointerdown', e => {
+  const svg = el('toeslagenSvg');
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((e.clientX - rect.left) / rect.width) * 640;
+  const ratio = Math.max(0, Math.min(1, (svgX - 50) / (640 - 50 - 20)));
+  const inc = Math.round((CHART_MIN + ratio * (CHART_MAX - CHART_MIN)) / 500) * 500;
+  updateField('income', inc);
+});
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateToeslagen(state);
+  const hhLabel = state.household === 'single' ? t.hhSingle : state.household === 'partner' ? t.hhPartner : t.hhFamily;
+  const loc = code === 'nl' ? 'nl-NL' : 'en-US';
+  const text = t.summaryTemplate
+    .replace('{year}', String(state.year))
+    .replace('{hh}', hhLabel)
+    .replace('{income}', state.income.toLocaleString(loc))
+    .replace('{rent}', state.rent.toLocaleString(loc))
+    .replace('{assets}', state.assets.toLocaleString(loc))
+    .replace('{zorg}', String(res.zorg.monthly))
+    .replace('{huur}', String(res.huur.monthly))
+    .replace('{total}', String(res.totalMonthly))
+    .replace('{annual}', res.totalAnnual.toLocaleString(loc));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>

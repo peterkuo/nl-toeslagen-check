@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="NL Toeslagen Estimator — estimate Netherlands 2025–2026 Zorgtoeslag (healthcare allowance) and Huurtoeslag (rent allowance) offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NL Toeslagen Estimator">
+  <meta property="og:description" content="Estimate Dutch Zorgtoeslag and Huurtoeslag monthly allowances, income phase-outs, rent caps, and Box 3 asset limits offline.">
+  <title>NL Toeslagen Estimator</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">NL Toeslagen Estimator</strong>
+          <span class="region-badge" data-text="regionBadge">NL Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated monthly allowance</span>
+        <span id="statusPill" class="status-pill" data-status="eligible">Eligible estimate</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalMonthlyValue" dir="ltr">€0 / mo</output>
+        <span id="totalAnnualValue" class="sub-metric" dir="ltr"></span>
+      </div>
+      <div class="split-grid">
+        <div class="split-tile">
+          <div class="split-top">
+            <span class="split-name" data-text="zorgTitle">Zorgtoeslag</span>
+            <strong id="zorgMonthlyValue" class="num" dir="ltr">€0</strong>
+          </div>
+          <small id="zorgNote" class="muted"></small>
+        </div>
+        <div class="split-tile">
+          <div class="split-top">
+            <span class="split-name" data-text="huurTitle">Huurtoeslag</span>
+            <strong id="huurMonthlyValue" class="num" dir="ltr">€0</strong>
+          </div>
+          <small id="huurNote" class="muted"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="toggle-grid">
+        <div class="field">
+          <span class="label" data-text="yearLabel">Tax year</span>
+          <div class="seg-row seg-2" role="group">
+            <button type="button" class="seg-btn" data-year="2026" data-text="year2026">2026 (New Huurtoeslag)</button>
+            <button type="button" class="seg-btn" data-year="2025" data-text="year2025">2025</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="ageLabel">Age bracket</span>
+          <div class="seg-row seg-2" role="group">
+            <button id="ageAdultBtn" type="button" class="seg-btn" data-age="adult">21+ years</button>
+            <button id="ageYouthBtn" type="button" class="seg-btn" data-age="youth">18–20 (Youth)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="householdLabel">Household</span>
+        <div class="seg-row seg-3" role="group">
+          <button type="button" class="seg-btn" data-hh="single" data-text="hhSingle">Single (1p)</button>
+          <button type="button" class="seg-btn" data-hh="partner" data-text="hhPartner">Partner (2p)</button>
+          <button type="button" class="seg-btn" data-hh="family" data-text="hhFamily">Household (3+p)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="income" class="label" data-text="incomeLabel">Annual gross / Toetsingsinkomen (€/yr)</label>
+          <div class="stepper">
+            <button id="incomeDown" type="button" aria-label="-1000">−1k</button>
+            <input id="income" type="number" inputmode="numeric" min="0" max="120000" step="500" value="30000">
+            <button id="incomeUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+          <input id="incomeRange" type="range" min="0" max="75000" step="500" value="30000" aria-label="Annual income slider">
+        </div>
+
+        <div class="field">
+          <label for="rent" class="label" data-text="rentLabel">Monthly basic rent / Kale huur (€/mo)</label>
+          <div class="stepper">
+            <button id="rentDown" type="button" aria-label="-25">−25</button>
+            <input id="rent" type="number" inputmode="decimal" min="0" max="2500" step="10" value="780">
+            <button id="rentUp" type="button" aria-label="+25">+25</button>
+          </div>
+          <input id="rentRange" type="range" min="0" max="1400" step="10" value="780" aria-label="Monthly rent slider">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="assets" class="label" data-text="assetsLabel">Box 3 savings &amp; assets on 1 Jan (€)</label>
+        <div class="stepper stepper-wide">
+          <button id="assetsDown" type="button" aria-label="-5000">−5k</button>
+          <input id="assets" type="number" inputmode="numeric" min="0" max="500000" step="1000" value="12000">
+          <button id="assetsUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Allowance vs. Annual Income (€15k–€60k)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-total"></i><span data-text="chartLegendTotal">Total</span></span>
+          <span class="leg-item"><i class="swatch swatch-huur"></i><span data-text="chartLegendHuur">Huur</span></span>
+          <span class="leg-item"><i class="swatch swatch-zorg"></i><span data-text="chartLegendZorg">Zorg</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="toeslagenSvg" viewBox="0 0 640 246" role="img" aria-label="Toeslagen curve chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="thZorgIncome">Zorg income cap</span>
+          <strong id="thZorgIncome" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="thZorgAssets">Zorg asset limit</span>
+          <strong id="thZorgAssets" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="thHuurRent">Huur rent cap</span>
+          <strong id="thHuurRent" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="thHuurAssets">Huur asset limit</span>
+          <strong id="thHuurAssets" class="num" dir="ltr">€0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">2025–2026 Official Rules &amp; 2026 Reform</h3>
+      <p data-text="rulesNote1"></p>
+      <p data-text="rulesNote2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="nl-toeslagen-check.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nl-toeslagen-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
