@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "nl-toeslagen-check",
+  "defaultLang": "nl",
+  "accent": "#c2410c",
+  "accentSoft": "#fff7ed",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "f21bb09ceb532594cb3673489e6696c5af000d688d541ede497044f3f29b5337",
+    "site.js": "fc7fe869afab8c5bbf4c51db6a297c4bf56ef3662f842396005573587068a328",
+    "download.js": "e970b33c793e62e36ea0b1dea07c2fea2619ba1c3a5773f5af95ed1700cb943f",
+    "style.css": "bf31b8cd5215eb910b5df20788e790e5ddafb2fcb02f2979db97b4fe51481658"
+  }
+}

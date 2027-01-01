@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl" data-region="NL">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="NL Toeslagen Estimator — estimate Netherlands 2025–2026 Zorgtoeslag (healthcare allowance) and Huurtoeslag (rent allowance) offline.">
+  <meta name="theme-color" content="#c2410c">
+  <meta name="description" content="Bereken offline uw 2026 Zorgtoeslag en Huurtoeslag (Nederland): inkomensgrenzen (€40.857 / €51.142), Box 3 vermogensgrenzen, jongerengrens €498,20 (<21) en 2026 huurtoeslag-hervorming (€932,93).">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="NL Toeslagen Estimator">
-  <meta property="og:description" content="Estimate Dutch Zorgtoeslag and Huurtoeslag monthly allowances, income phase-outs, rent caps, and Box 3 asset limits offline.">
-  <title>NL Toeslagen Estimator</title>
+  <meta property="og:title" content="NL Toeslagen 2026 (Zorg &amp; Huur)">
+  <meta property="og:description" content="Offline 2026 calculator voor Nederlandse Zorgtoeslag en Huurtoeslag met wettelijke inkomens-, vermogens- en huurgrensregels.">
+  <title>NL Toeslagen 2026 (Zorg &amp; Huur)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -25,210 +29,191 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Naar de calculator</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">NL Toeslagen Estimator</strong>
-          <span class="region-badge" data-text="regionBadge">NL Only</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M6 18V10l6-4.5L18 10v8M12 10.5v5M9.5 13h5" fill="none"></path>
+          </svg>
+          <strong data-text="appName">NL Toeslagen 2026</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">Zorgtoeslag &amp; Huurtoeslag · Dienst Toeslagen 2026</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">Taal</label>
+        <select id="langSelect" class="lang-select" aria-label="Taal">
+          <option value="nl" selected>NL</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="nl-toeslagen-check-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline versie</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">Over</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span class="label" data-text="heroLabel">Estimated monthly allowance</span>
-        <span id="statusPill" class="status-pill" data-status="eligible">Eligible estimate</span>
-      </div>
-      <div class="hero-metric">
-        <output id="totalMonthlyValue" dir="ltr">€0 / mo</output>
-        <span id="totalAnnualValue" class="sub-metric" dir="ltr"></span>
-      </div>
-      <div class="split-grid">
-        <div class="split-tile">
-          <div class="split-top">
-            <span class="split-name" data-text="zorgTitle">Zorgtoeslag</span>
-            <strong id="zorgMonthlyValue" class="num" dir="ltr">€0</strong>
-          </div>
-          <small id="zorgNote" class="muted"></small>
-        </div>
-        <div class="split-tile">
-          <div class="split-top">
-            <span class="split-name" data-text="huurTitle">Huurtoeslag</span>
-            <strong id="huurMonthlyValue" class="num" dir="ltr">€0</strong>
-          </div>
-          <small id="huurNote" class="muted"></small>
-        </div>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">Dienst Toeslagen 2026 · Zorg ≤€40.857/€51.142 · Huur vermogen ≤€38.479/€76.958 · &lt;21 harde huurgrens €498,20 · 21+ €932,93</span>
+    </div>
+
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="Toeslagen overzicht">
+      <div class="ms-item"><span data-text="msTotal">Totaal / mnd</span><strong id="msTotalVal">€440.34</strong></div>
+      <div class="ms-item"><span data-text="msZorg">Zorg / mnd</span><strong id="msZorgVal">€126.18</strong></div>
+      <div class="ms-item"><span data-text="msHuur">Huur / mnd</span><strong id="msHuurVal">€314.16</strong></div>
     </section>
 
-    <section class="card controls-card">
-      <div class="toggle-grid">
-        <div class="field">
-          <span class="label" data-text="yearLabel">Tax year</span>
-          <div class="seg-row seg-2" role="group">
-            <button type="button" class="seg-btn" data-year="2026" data-text="year2026">2026 (New Huurtoeslag)</button>
-            <button type="button" class="seg-btn" data-year="2025" data-text="year2025">2025</button>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Huishouden, Inkomen, Vermogen &amp; Huur (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Herstel</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Snelle scenario's">
+          <button type="button" class="chip" data-preset="single30k" data-text="presetSingle30k">Alleen €30k</button>
+          <button type="button" class="chip" data-preset="partner45k" data-text="presetPartner45k">Partner €45k</button>
+          <button type="button" class="chip" data-preset="youth20" data-text="presetYouth20">Jong &lt;21 €498</button>
+          <button type="button" class="chip" data-preset="reform1100" data-text="presetReform1100">21+ Huur €1.1k</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="householdType" data-text="lblHousehold">Huishouden</label>
+            <select id="householdType" name="householdType">
+              <option value="single" data-text="hhSingle" selected>Alleenstaand (1p)</option>
+              <option value="partner_2p" data-text="hhPartner">Toeslagpartner (2p)</option>
+              <option value="family_3p" data-text="hhFamily">Gezin / 3+ personen</option>
+            </select>
+            <small class="hint" data-text="hintHousehold">Bepaalt inkomens-/vermogensgrenzen en aftoppingsgrens (€713,02 voor 1–2p; €764,14 voor 3+p).</small>
+          </div>
+          <div class="field field-wide">
+            <label for="ageBracket" data-text="lblAge">Leeftijdsgroep (2026)</label>
+            <select id="ageBracket" name="ageBracket">
+              <option value="adult_21plus" data-text="ageAdult" selected>21 jaar of ouder</option>
+              <option value="youth_18_20" data-text="ageYouth">18–20 jaar (Jongere)</option>
+            </select>
+            <small class="hint" data-text="hintAge">18–20 jaar heeft harde huurgrens €498,20. 21+ rekent vanaf 2026 tot max €932,93 ook bij hogere huur.</small>
+          </div>
+          <div class="field">
+            <label for="annualToetsingsinkomenEur" data-text="lblIncome">Toetsingsinkomen (€/jaar)</label>
+            <input id="annualToetsingsinkomenEur" name="annualToetsingsinkomenEur" type="text" inputmode="decimal" autocomplete="off" value="30000.00">
+            <small class="hint" data-text="hintIncome">Gezamenlijk jaarinkomen (0–500000, zonder scheidingsteken). Zorg-grens: €40.857 alleen / €51.142 partners.</small>
+          </div>
+          <div class="field">
+            <label for="box3WealthEur" data-text="lblWealth">Box 3 vermogen 1 jan (€)</label>
+            <input id="box3WealthEur" name="box3WealthEur" type="text" inputmode="decimal" autocomplete="off" value="12000.00">
+            <small class="hint" data-text="hintWealth">Spaargeld/beleggingen op 1 jan 2026. Huur-grens: €38.479/€76.958; Zorg-grens: €146.011/€184.633.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="monthlyRekenhuurEur" data-text="lblRent">Kale huur / Rekenhuur (€/maand)</label>
+            <input id="monthlyRekenhuurEur" name="monthlyRekenhuurEur" type="text" inputmode="decimal" autocomplete="off" value="780.00">
+            <small class="hint" data-text="hintRent">Maandelijkse kale huur (0–5000, excl. servicekosten vanaf 2026). Vul 0.00 in zonder huurwoning.</small>
           </div>
         </div>
 
-        <div class="field">
-          <span class="label" data-text="ageLabel">Age bracket</span>
-          <div class="seg-row seg-2" role="group">
-            <button id="ageAdultBtn" type="button" class="seg-btn" data-age="adult">21+ years</button>
-            <button id="ageYouthBtn" type="button" class="seg-btn" data-age="youth">18–20 (Youth)</button>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Bewaar in deze browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Wis opgeslagen data</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Bevestig wissen?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Annuleer</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="field">
-        <span class="label" data-text="householdLabel">Household</span>
-        <div class="seg-row seg-3" role="group">
-          <button type="button" class="seg-btn" data-hh="single" data-text="hhSingle">Single (1p)</button>
-          <button type="button" class="seg-btn" data-hh="partner" data-text="hhPartner">Partner (2p)</button>
-          <button type="button" class="seg-btn" data-hh="family" data-text="hhFamily">Household (3+p)</button>
-        </div>
-      </div>
-
-      <div class="num-grid">
-        <div class="field">
-          <label for="income" class="label" data-text="incomeLabel">Annual gross / Toetsingsinkomen (€/yr)</label>
-          <div class="stepper">
-            <button id="incomeDown" type="button" aria-label="-1000">−1k</button>
-            <input id="income" type="number" inputmode="numeric" min="0" max="120000" step="500" value="30000">
-            <button id="incomeUp" type="button" aria-label="+1000">+1k</button>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">2026 Toeslagen Indicatie &amp; Grenzen</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Kopieer</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Export CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Deel</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Print A4</button>
           </div>
-          <input id="incomeRange" type="range" min="0" max="75000" step="500" value="30000" aria-label="Annual income slider">
         </div>
 
-        <div class="field">
-          <label for="rent" class="label" data-text="rentLabel">Monthly basic rent / Kale huur (€/mo)</label>
-          <div class="stepper">
-            <button id="rentDown" type="button" aria-label="-25">−25</button>
-            <input id="rent" type="number" inputmode="decimal" min="0" max="2500" step="10" value="780">
-            <button id="rentUp" type="button" aria-label="+25">+25</button>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiTotalMonthly">Totaal per maand</span>
+            <strong id="kpiTotalMonthlyVal" class="kpi-value">€440.34</strong>
           </div>
-          <input id="rentRange" type="range" min="0" max="1400" step="10" value="780" aria-label="Monthly rent slider">
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiZorgMonthly">Zorgtoeslag / maand</span>
+            <strong id="kpiZorgMonthlyVal" class="kpi-value">€126.18</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiHuurMonthly">Huurtoeslag / maand</span>
+            <strong id="kpiHuurMonthlyVal" class="kpi-value">€314.16</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiTotalAnnual">Totaal per jaar</span>
+            <strong id="kpiTotalAnnualVal" class="kpi-value">€5,284.08</strong>
+          </div>
         </div>
-      </div>
 
-      <div class="field">
-        <label for="assets" class="label" data-text="assetsLabel">Box 3 savings &amp; assets on 1 Jan (€)</label>
-        <div class="stepper stepper-wide">
-          <button id="assetsDown" type="button" aria-label="-5000">−5k</button>
-          <input id="assets" type="number" inputmode="numeric" min="0" max="500000" step="1000" value="12000">
-          <button id="assetsUp" type="button" aria-label="+5000">+5k</button>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Specificatie &amp; Wettelijke Grenzen 2026</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowZorgStatus">Zorgtoeslag recht (2026)</dt><dd id="rowZorgStatusVal">—</dd></div>
+            <div><dt data-text="rowZorgAnnual">Zorgtoeslag (per jaar)</dt><dd id="rowZorgAnnualVal">—</dd></div>
+            <div><dt data-text="rowZorgIncCap">Zorgtoeslag inkomensgrens</dt><dd id="rowZorgIncCapVal">—</dd></div>
+            <div><dt data-text="rowZorgWealthCap">Zorgtoeslag vermogensgrens</dt><dd id="rowZorgWealthCapVal">—</dd></div>
+            <div><dt data-text="rowHuurStatus">Huurtoeslag recht (2026)</dt><dd id="rowHuurStatusVal">—</dd></div>
+            <div><dt data-text="rowHuurAnnual">Huurtoeslag (per jaar)</dt><dd id="rowHuurAnnualVal">—</dd></div>
+            <div><dt data-text="rowHuurRentCap">Huurgrens (21+ / &lt;21)</dt><dd id="rowHuurRentCapVal">—</dd></div>
+            <div><dt data-text="rowHuurWealthCap">Huurtoeslag vermogensgrens</dt><dd id="rowHuurWealthCapVal">—</dd></div>
+          </dl>
         </div>
-      </div>
-    </section>
 
-    <section class="card chart-card">
-      <div class="chart-head">
-        <h2 class="chart-title" data-text="chartTitle">Allowance vs. Annual Income (€15k–€60k)</h2>
-        <div class="legend" dir="ltr">
-          <span class="leg-item"><i class="swatch swatch-total"></i><span data-text="chartLegendTotal">Total</span></span>
-          <span class="leg-item"><i class="swatch swatch-huur"></i><span data-text="chartLegendHuur">Huur</span></span>
-          <span class="leg-item"><i class="swatch swatch-zorg"></i><span data-text="chartLegendZorg">Zorg</span></span>
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Klembord geblokkeerd — selecteer en kopieer onderstaande tekst:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Sluiten</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
         </div>
-      </div>
+      </section>
+    </div>
 
-      <div class="svg-wrap">
-        <svg id="toeslagenSvg" viewBox="0 0 640 246" role="img" aria-label="Toeslagen curve chart"></svg>
-      </div>
-
-      <div class="breakdown-grid">
-        <div class="bd-cell">
-          <span data-text="thZorgIncome">Zorg income cap</span>
-          <strong id="thZorgIncome" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="thZorgAssets">Zorg asset limit</span>
-          <strong id="thZorgAssets" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="thHuurRent">Huur rent cap</span>
-          <strong id="thHuurRent" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="thHuurAssets">Huur asset limit</span>
-          <strong id="thHuurAssets" class="num" dir="ltr">€0</strong>
-        </div>
-      </div>
-
-      <div class="action-row">
-        <button id="copySummary" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span data-text="copySummary">Copy summary</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Wettelijke basis (2026) &amp; Afbakening</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/zorgtoeslag/content/kan-ik-zorgtoeslag-krijgen" target="_blank" rel="noopener noreferrer">Belastingdienst / Dienst Toeslagen — Kan ik zorgtoeslag krijgen? (2026 inkomens- en vermogensgrenzen)</a></li>
+        <li><a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/huurtoeslag/content/kan-ik-huurtoeslag-krijgen" target="_blank" rel="noopener noreferrer">Belastingdienst / Dienst Toeslagen — Kan ik huurtoeslag krijgen? (2026 vermogens- en huurgrensregels)</a></li>
+      </ul>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <button id="share" type="button" class="share-top" data-text="share">Share</button>
-
-    <section class="help-section">
-      <h3 data-text="rulesHeading">2025–2026 Official Rules &amp; 2026 Reform</h3>
-      <p data-text="rulesNote1"></p>
-      <p data-text="rulesNote2"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">Over</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Sluiten</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>nl-toeslagen-check-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="nl-toeslagen-check.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatische online updates</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Controleer op updates</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nl-toeslagen-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

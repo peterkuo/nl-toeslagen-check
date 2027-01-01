@@ -1,22 +1,29 @@
 {
-  "name": "NL Toeslagen Estimator",
-  "short_name": "NL Toeslagen",
-  "lang": "en",
-  "start_url": "./",
+  "name": "NL Toeslagen Estimator (Netherlands)",
+  "short_name": "NL Toeslagen 2026",
+  "description": "Estimate 2026 Netherlands Zorgtoeslag (healthcare allowance) and Huurtoeslag (rent allowance) offline: statutory income caps (€40,857/€51,142), Box 3 wealth caps (€146,011/€184,633 & €38,479/€76,958), youth <21 hard rent cap (€498.20), and 2026 Huurtoeslag reform (€932.93 capped calculation).",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#c2410c",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

@@ -1,0 +1,68 @@
+{
+  "slug": "nl-toeslagen-check",
+  "region": "NL",
+  "modelFamily": "M12",
+  "defaultLang": "nl",
+  "themeColor": "#c2410c",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "NL Toeslagen Estimator (Netherlands)",
+  "displayNameZh": "荷蘭租屋醫療補貼試算 (NL)",
+  "shortName": "NL Toeslagen 2026",
+  "descriptionEn": "Estimate 2026 Netherlands Zorgtoeslag (healthcare allowance) and Huurtoeslag (rent allowance) offline: statutory income caps (€40,857/€51,142), Box 3 wealth caps (€146,011/€184,633 & €38,479/€76,958), youth <21 hard rent cap (€498.20), and 2026 Huurtoeslag reform (€932.93 capped calculation).",
+  "langs": ["nl", "en", "zh-TW"],
+  "presets": {
+    "single30k": {
+      "householdType": "single",
+      "ageBracket": "adult_21plus",
+      "annualToetsingsinkomenEur": "30000.00",
+      "box3WealthEur": "12000.00",
+      "monthlyRekenhuurEur": "780.00"
+    },
+    "partner45k": {
+      "householdType": "partner_2p",
+      "ageBracket": "adult_21plus",
+      "annualToetsingsinkomenEur": "45000.00",
+      "box3WealthEur": "30000.00",
+      "monthlyRekenhuurEur": "880.00"
+    },
+    "youth20": {
+      "householdType": "single",
+      "ageBracket": "youth_18_20",
+      "annualToetsingsinkomenEur": "20000.00",
+      "box3WealthEur": "5000.00",
+      "monthlyRekenhuurEur": "498.20"
+    },
+    "reform1100": {
+      "householdType": "single",
+      "ageBracket": "adult_21plus",
+      "annualToetsingsinkomenEur": "25000.00",
+      "box3WealthEur": "15000.00",
+      "monthlyRekenhuurEur": "1100.00"
+    }
+  },
+  "directoryNames": {
+    "en": "NL Toeslagen Estimator (Netherlands)",
+    "zh-TW": "荷蘭租屋醫療補貼試算 (NL)",
+    "zh-CN": "荷兰租房医保补贴试算 (NL)",
+    "ja": "オランダ家賃・医療手当試算 (NL)",
+    "ko": "네덜란드 주거·의료 수당 계산기 (NL)",
+    "es": "Simulador de subsidios NL (Países Bajos)",
+    "pt": "Simulador de subsídios NL (Países Baixos)",
+    "fr": "Simulateur d’aides NL (Pays-Bas)",
+    "de": "NL-Zuschussrechner (Niederlande)",
+    "it": "Calcolatore sussidi NL (Paesi Bassi)",
+    "ru": "Калькулятор пособий NL (Нидерланды)",
+    "tr": "Hollanda kira ve sağlık yardımı (NL)",
+    "ar": "حاسبة دعم السكن والصحة (هولندا)",
+    "hi": "नीदरलैंड्स किराया-स्वास्थ्य भत्ता (NL)",
+    "bn": "নেদারল্যান্ডস ভাড়া ও স্বাস্থ্য ভাতা (NL)",
+    "id": "Kalkulator Tunjangan Sewa & Sehat (Belanda)",
+    "vi": "Ước tính trợ cấp thuê nhà & y tế (Hà Lan)",
+    "th": "คำนวณเงินช่วยเหลือค่าเช่าและสุขภาพ (เนเธอร์แลนด์)"
+  },
+  "lawScopeZh": "荷蘭稅務局（Belastingdienst / Dienst Toeslagen）2026 Zorgtoeslag 醫療補貼與 Huurtoeslag 租屋補貼門檻、Box 3 資產上限、21 歲以下青年硬性租金上限（€498.20）與 2026 新制租金封頂（€932.93）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "荷蘭 2026 Zorgtoeslag 醫療補貼與 Huurtoeslag 租屋補貼即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（每月預估合計、Zorgtoeslag、Huurtoeslag）與完整明細",
+  "phoneReasonZh": "行動裝置快速檢核荷蘭 2026 Zorgtoeslag 與 Huurtoeslag 資格門檻與每月補貼估算",
+  "desktopReasonZh": "桌面瀏覽器核對 2026 荷蘭稅務局官方上限、試算明細與 A4 列印存檔"
+}

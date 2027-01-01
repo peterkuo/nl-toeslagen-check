@@ -1,0 +1,145 @@
+{
+  "appId": "nl-toeslagen-check",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "householdType": "single",
+    "ageBracket": "adult_21plus",
+    "annualToetsingsinkomenEur": "30000.00",
+    "box3WealthEur": "12000.00",
+    "monthlyRekenhuurEur": "780.00"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "30,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "50000000",
+      "extra": [
+        ["0", 0],
+        ["0.00", 0],
+        ["30000.00", 3000000],
+        ["40857.00", 4085700],
+        ["-1.00", null],
+        ["30000.123", null]
+      ],
+      "basis": "NL-TOESLAGEN-EUR: Strict non-negative EUR parser (0.00..500000.00, 2 decimal places / cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "householdTypeField": {
+        "field": "householdType",
+        "outputId": "zorgIncomeCapEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["partner_2p", 5114200],
+        "cases": [["", null], ["couple", null], ["unknown", null]],
+        "basis": "Household type enum (single / partner_2p / family_3p)"
+      },
+      "ageBracketField": {
+        "field": "ageBracket",
+        "outputId": "huurRentCapEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["youth_18_20", 49820],
+        "cases": [["", null], ["minor", null], ["senior", null]],
+        "basis": "Age bracket enum (adult_21plus / youth_18_20)"
+      },
+      "incomeField": {
+        "field": "annualToetsingsinkomenEur",
+        "outputId": "zorgMonthlyEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["25000.00", 12900],
+        "cases": [["", null], ["-1.00", null], ["500000.01", null], ["30,000.00", null], ["30000.123", null]],
+        "basis": "Annual toetsingsinkomen in EUR (0.00..500000.00, ungrouped, <=2dp)"
+      },
+      "wealthField": {
+        "field": "box3WealthEur",
+        "outputId": "huurEligibleByCaps",
+        "evaluationDate": "2026-06-01",
+        "valid": ["38479.00", true],
+        "cases": [["", null], ["-1.00", null], ["5000000.01", null], ["12,000.00", null], ["12000.123", null]],
+        "basis": "Box 3 net wealth on 1 Jan 2026 in EUR (0.00..5000000.00, ungrouped, <=2dp)"
+      },
+      "rentField": {
+        "field": "monthlyRekenhuurEur",
+        "outputId": "huurMonthlyEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["780.00", 31416],
+        "cases": [["", null], ["-1.00", null], ["5000.01", null], ["1,000.00", null], ["780.123", null]],
+        "basis": "Monthly rekenhuur in EUR (0.00..5000.00, ungrouped, <=2dp)"
+      }
+    },
+    "boundaries": {
+      "zorgIncomeSingleCap": {
+        "field": "annualToetsingsinkomenEur",
+        "outputId": "zorgEligible",
+        "evaluationDate": "2026-06-01",
+        "before": ["40856.99", true],
+        "at": ["40857.00", true],
+        "after": ["40857.01", false],
+        "basis": "Zorgtoeslag 2026 single income cap: <= EUR 40,857.00 is eligible (true); EUR 40,857.01 is ineligible (false)"
+      },
+      "huurWealthSingleCap": {
+        "field": "box3WealthEur",
+        "outputId": "huurEligibleByCaps",
+        "evaluationDate": "2026-06-01",
+        "before": ["38478.99", true],
+        "at": ["38479.00", true],
+        "after": ["38479.01", false],
+        "basis": "Huurtoeslag 2026 single Box 3 wealth cap: <= EUR 38,479.00 passes (true); EUR 38,479.01 fails (false)"
+      },
+      "huurAdultRentCap": {
+        "field": "monthlyRekenhuurEur",
+        "outputId": "huurEligibleByCaps",
+        "evaluationDate": "2026-06-01",
+        "before": ["932.92", true],
+        "at": ["932.93", true],
+        "after": ["932.94", false],
+        "basis": "Huurtoeslag 2026 adult (21+) standard rent cap: <= EUR 932.93 passes caps (true); EUR 932.94 triggers 2026 reform capped calculation (huurEligibleByCaps=false)"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "Default single 21+ income 30k wealth 12k rent 780", {}, {"zorgMonthlyEur": 12618, "zorgAnnualEur": 151416, "huurMonthlyEur": 31416, "huurAnnualEur": 376992, "totalMonthlyEur": 44034, "totalAnnualEur": 528408, "zorgEligible": true, "huurEligibleByCaps": true, "huurRentCapped2026": false}, "Zorg: (2119-568.55-36.25)/12=126.18; Huur: 295.68+139.63+26.79-147.94=314.16; Total=440.34"],
+    ["O02", "LAW-SPEC Case 1: Single exact Zorg income cap 40,857 wealth 100k", {"annualToetsingsinkomenEur": "40857.00", "box3WealthEur": "100000.00"}, {"zorgEligible": true, "zorgMonthlyEur": 196, "zorgAnnualEur": 2352, "huurEligibleByCaps": false, "huurMonthlyEur": 0, "totalMonthlyEur": 196}, "Exact 40,857 single eligible: (2119-568.55-1526.91)/12=1.96/mo; wealth 100k > 38,479 blocks Huur"],
+    ["O03", "LAW-SPEC Case 2: Single income 40,858 Zorg ineligible", {"annualToetsingsinkomenEur": "40858.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "0.00"}, {"zorgEligible": false, "zorgMonthlyEur": 0, "huurEligibleByCaps": true, "huurMonthlyEur": 0, "totalMonthlyEur": 0}, "40,858 > 40,857 single Zorg cap -> false"],
+    ["O04", "Single income 40,857.01 one cent over Zorg cap", {"annualToetsingsinkomenEur": "40857.01", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "0.00"}, {"zorgEligible": false, "zorgMonthlyEur": 0, "totalMonthlyEur": 0}, "40,857.01 > 40,857.00 -> Zorg false"],
+    ["O05", "LAW-SPEC Case 3: Partners exact income 51,142 & exact wealth 184,633", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "51142.00", "box3WealthEur": "184633.00", "monthlyRekenhuurEur": "0.00"}, {"zorgEligible": true, "zorgMonthlyEur": 197, "zorgAnnualEur": 2364, "huurEligibleByCaps": false, "huurMonthlyEur": 0, "totalMonthlyEur": 197}, "Exact 51,142 partner eligible: (4238-1275.38-2939.04)/12=1.965->1.97/mo HALF_UP"],
+    ["O06", "Partners income 51,143 Zorg ineligible", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "51143.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "0.00"}, {"zorgEligible": false, "zorgMonthlyEur": 0, "totalMonthlyEur": 0}, "51,143 > 51,142 partner Zorg cap -> false"],
+    ["O07", "Partners wealth 184,634 Zorg ineligible by wealth", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "25000.00", "box3WealthEur": "184634.00", "monthlyRekenhuurEur": "700.00"}, {"zorgEligible": false, "zorgMonthlyEur": 0, "huurEligibleByCaps": false, "huurMonthlyEur": 0, "totalMonthlyEur": 0}, "184,634 > 184,633 partner Zorg wealth cap -> both false"],
+    ["O08", "Single exact Zorg wealth cap 146,011 low income 25k", {"annualToetsingsinkomenEur": "25000.00", "box3WealthEur": "146011.00", "monthlyRekenhuurEur": "700.00"}, {"zorgEligible": true, "zorgMonthlyEur": 12900, "zorgAnnualEur": 154800, "huurEligibleByCaps": false, "huurMonthlyEur": 0, "totalMonthlyEur": 12900}, "Exact 146,011 single wealth cap -> Zorg max 129/mo, Huur blocked"],
+    ["O09", "Single wealth 146,012 Zorg ineligible", {"annualToetsingsinkomenEur": "25000.00", "box3WealthEur": "146012.00", "monthlyRekenhuurEur": "700.00"}, {"zorgEligible": false, "zorgMonthlyEur": 0, "huurEligibleByCaps": false, "huurMonthlyEur": 0, "totalMonthlyEur": 0}, "146,012 > 146,011 single Zorg wealth cap -> false"],
+    ["O10", "LAW-SPEC Case 4: Single wealth 38,480 blocks Huur, Zorg still eligible", {"annualToetsingsinkomenEur": "30000.00", "box3WealthEur": "38480.00", "monthlyRekenhuurEur": "700.00"}, {"zorgEligible": true, "zorgMonthlyEur": 12618, "huurEligibleByCaps": false, "huurMonthlyEur": 0, "totalMonthlyEur": 12618}, "38,480 > 38,479 Huur cap -> Huur 0; Zorg 126.18"],
+    ["O11", "LAW-SPEC Case 5a: Adult 21+ single exact wealth 38,479 exact rent 932.93", {"annualToetsingsinkomenEur": "22000.00", "box3WealthEur": "38479.00", "monthlyRekenhuurEur": "932.93"}, {"zorgEligible": true, "zorgMonthlyEur": 12900, "huurEligibleByCaps": true, "huurRentCapped2026": false, "huurMonthlyEur": 52327, "totalMonthlyEur": 65227, "totalAnnualEur": 782724}, "Exact 38,479 wealth & 932.93 rent: t1=295.68+t2=139.63+t3=87.96=523.27"],
+    ["O12", "LAW-SPEC Case 5b: Youth 18-20 rent 500.00 hard cutoff disqualifies Huur", {"ageBracket": "youth_18_20", "annualToetsingsinkomenEur": "20000.00", "box3WealthEur": "5000.00", "monthlyRekenhuurEur": "500.00"}, {"zorgEligible": true, "zorgMonthlyEur": 12900, "huurEligibleByCaps": false, "huurRentCapped2026": false, "huurMonthlyEur": 0, "totalMonthlyEur": 12900}, "Youth <21 rent 500 > 498.20 hard cutoff -> Huur 0"],
+    ["O13", "Youth 18-20 single exact rent cap 498.20 passes", {"ageBracket": "youth_18_20", "annualToetsingsinkomenEur": "20000.00", "box3WealthEur": "5000.00", "monthlyRekenhuurEur": "498.20"}, {"zorgEligible": true, "zorgMonthlyEur": 12900, "huurEligibleByCaps": true, "huurRentCapped2026": false, "huurMonthlyEur": 29568, "totalMonthlyEur": 42468}, "Youth <21 exact 498.20: t1=498.20-202.52=295.68"],
+    ["O14", "Youth 18-20 single rent 498.21 one cent over hard cap", {"ageBracket": "youth_18_20", "annualToetsingsinkomenEur": "20000.00", "box3WealthEur": "5000.00", "monthlyRekenhuurEur": "498.21"}, {"huurEligibleByCaps": false, "huurRentCapped2026": false, "huurMonthlyEur": 0, "zorgMonthlyEur": 12900, "totalMonthlyEur": 12900}, "498.21 > 498.20 youth hard cap -> Huur 0"],
+    ["O15", "Adult 21+ 2026 Reform rent 932.94 capped at 932.93", {"annualToetsingsinkomenEur": "22000.00", "box3WealthEur": "10000.00", "monthlyRekenhuurEur": "932.94"}, {"huurEligibleByCaps": false, "huurRentCapped2026": true, "huurMonthlyEur": 52327, "zorgMonthlyEur": 12900, "totalMonthlyEur": 65227}, "Adult 21+ rent > 932.93 uses 2026 reform capped 932.93 -> 523.27"],
+    ["O16", "Adult 21+ 2026 Reform Preset 4: rent 1,100 income 25k wealth 15k", {"annualToetsingsinkomenEur": "25000.00", "box3WealthEur": "15000.00", "monthlyRekenhuurEur": "1100.00"}, {"zorgMonthlyEur": 12900, "huurEligibleByCaps": false, "huurRentCapped2026": true, "huurMonthlyEur": 48783, "totalMonthlyEur": 61683, "totalAnnualEur": 740196}, "Capped 932.93 maxH=523.27 minus taper (1575*27%/12=35.44) = 487.83"],
+    ["O17", "Partner 2p Preset 2: income 45k wealth 30k rent 880", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "45000.00", "box3WealthEur": "30000.00", "monthlyRekenhuurEur": "880.00"}, {"zorgMonthlyEur": 7224, "huurMonthlyEur": 25641, "totalMonthlyEur": 32865, "totalAnnualEur": 394380, "zorgEligible": true, "huurEligibleByCaps": true}, "Zorg=(4238-1275.38-2095.75)/12=72.24; Huur=503.91-247.50=256.41"],
+    ["O18", "Partner 2p exact Huur wealth cap 76,958 income 30k rent 713.02", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "30000.00", "box3WealthEur": "76958.00", "monthlyRekenhuurEur": "713.02"}, {"zorgEligible": true, "zorgMonthlyEur": 24386, "huurEligibleByCaps": true, "huurMonthlyEur": 43712, "totalMonthlyEur": 68098}, "Exact 76,958 partner wealth cap passes; t1=297.49+t2=139.63=437.12"],
+    ["O19", "Partner 2p wealth 76,959 exceeds Huur wealth cap", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "30000.00", "box3WealthEur": "76959.00", "monthlyRekenhuurEur": "713.02"}, {"zorgEligible": true, "zorgMonthlyEur": 24386, "huurEligibleByCaps": false, "huurMonthlyEur": 0, "totalMonthlyEur": 24386}, "76,959 > 76,958 partner Huur wealth cap -> Huur 0"],
+    ["O20", "Family 3+p high aftoppingsgrens 764.14 income 31,500 rent 900", {"householdType": "family_3p", "annualToetsingsinkomenEur": "31500.00", "box3WealthEur": "20000.00", "monthlyRekenhuurEur": "900.00"}, {"zorgMonthlyEur": 22670, "huurMonthlyEur": 52469, "totalMonthlyEur": 75139, "zorgEligible": true, "huurEligibleByCaps": true}, "3+p aftop 764.14: t1=297.49+t2=172.86+t3=54.34=524.69; income==ijkpunt->red 0"],
+    ["O21", "Single exact drempelinkomen 29,736 zero rent", {"annualToetsingsinkomenEur": "29736.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "0.00"}, {"zorgMonthlyEur": 12900, "huurMonthlyEur": 0, "totalMonthlyEur": 12900, "zorgEligible": true}, "At drempelinkomen 29,736 -> Zorg capped at max 129.00/mo"],
+    ["O22", "Single 29,737 one euro above drempelinkomen still capped at 129", {"annualToetsingsinkomenEur": "29737.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "0.00"}, {"zorgMonthlyEur": 12900, "huurMonthlyEur": 0, "totalMonthlyEur": 12900}, "1550.31/12=129.19 capped at 129.00/mo"],
+    ["O23", "Single rent equal to basishuur 202.52 yields zero Huur", {"annualToetsingsinkomenEur": "0.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "202.52"}, {"zorgMonthlyEur": 12900, "huurMonthlyEur": 0, "totalMonthlyEur": 12900, "huurEligibleByCaps": true}, "Rent == basishuur 202.52 -> tier1 = 0"],
+    ["O24", "Single rent 202.53 one cent above basishuur yields 0.01 Huur", {"annualToetsingsinkomenEur": "0.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "202.53"}, {"zorgMonthlyEur": 12900, "huurMonthlyEur": 1, "totalMonthlyEur": 12901}, "202.53 - 202.52 = 0.01 Huurtoeslag"],
+    ["O25", "Single exact ijkpunt 23,425 & kwaliteitskortingsgrens 498.20", {"annualToetsingsinkomenEur": "23425.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "498.20"}, {"zorgMonthlyEur": 12900, "huurMonthlyEur": 29568, "totalMonthlyEur": 42468}, "No taper at ijkpunt 23,425; tier1 only = 295.68"],
+    ["O26", "Single exact ijkpunt 23,425 & aftoppingsgrensLow 713.02", {"annualToetsingsinkomenEur": "23425.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "713.02"}, {"zorgMonthlyEur": 12900, "huurMonthlyEur": 43531, "totalMonthlyEur": 56431}, "t1=295.68 + t2=139.63 = 435.31"],
+    ["O27", "Single high income 60,000 both Zorg and Huur zero", {"annualToetsingsinkomenEur": "60000.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "780.00"}, {"zorgEligible": false, "zorgMonthlyEur": 0, "huurMonthlyEur": 0, "totalMonthlyEur": 0}, "Income 60k exceeds Zorg cap and tapers Huur to 0"],
+    ["O28", "Partner 2p zero income & rent equal to multi basishuur 200.71", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "0.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "200.71"}, {"zorgMonthlyEur": 24600, "huurMonthlyEur": 0, "totalMonthlyEur": 24600}, "Partner max Zorg 246/mo; rent == multi basishuur 200.71 -> Huur 0"],
+    ["O29", "Partner 2p zero income & max standard rent 932.93", {"householdType": "partner_2p", "annualToetsingsinkomenEur": "0.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "932.93"}, {"zorgMonthlyEur": 24600, "huurMonthlyEur": 52508, "totalMonthlyEur": 77108}, "t1=297.49 + t2=139.63 + t3=87.96 = 525.08"],
+    ["O30", "Family 3+p zero income & max standard rent 932.93", {"householdType": "family_3p", "annualToetsingsinkomenEur": "0.00", "box3WealthEur": "0.00", "monthlyRekenhuurEur": "932.93"}, {"zorgMonthlyEur": 24600, "huurMonthlyEur": 53787, "totalMonthlyEur": 78387}, "t1=297.49 + t2=172.86 + t3=67.52 = 537.87"],
+    ["O31", "Youth 18-20 Partner 2p exact rent 498.20", {"householdType": "partner_2p", "ageBracket": "youth_18_20", "annualToetsingsinkomenEur": "25000.00", "box3WealthEur": "10000.00", "monthlyRekenhuurEur": "498.20"}, {"zorgMonthlyEur": 24600, "huurEligibleByCaps": true, "huurMonthlyEur": 29749, "totalMonthlyEur": 54349}, "Youth partner 498.20 - 200.71 = 297.49"],
+    ["O32", "Youth 18-20 Partner 2p rent 500.00 blocked", {"householdType": "partner_2p", "ageBracket": "youth_18_20", "annualToetsingsinkomenEur": "25000.00", "box3WealthEur": "10000.00", "monthlyRekenhuurEur": "500.00"}, {"zorgMonthlyEur": 24600, "huurEligibleByCaps": false, "huurRentCapped2026": false, "huurMonthlyEur": 0, "totalMonthlyEur": 24600}, "Youth partner rent 500 > 498.20 -> hard cutoff Huur 0"],
+    ["O33", "Adult 21+ rent 1,500 with wealth 38,480 blocked by wealth", {"annualToetsingsinkomenEur": "30000.00", "box3WealthEur": "38480.00", "monthlyRekenhuurEur": "1500.00"}, {"huurEligibleByCaps": false, "huurRentCapped2026": false, "huurMonthlyEur": 0, "zorgMonthlyEur": 12618, "totalMonthlyEur": 12618}, "Wealth 38,480 > 38,479 blocks Huur even under 2026 rent reform"],
+    ["O34", "Family 3+p 2026 Reform rent 1,200 income 40k wealth 50k", {"householdType": "family_3p", "annualToetsingsinkomenEur": "40000.00", "box3WealthEur": "50000.00", "monthlyRekenhuurEur": "1200.00"}, {"zorgMonthlyEur": 12945, "huurEligibleByCaps": false, "huurRentCapped2026": true, "huurMonthlyEur": 38204, "totalMonthlyEur": 51149, "totalAnnualEur": 613788}, "Zorg=(4238-1275.38-1409.25)/12=129.45; Huur=537.87-(8500*22%/12=155.83)=382.04"]
+  ]
+}

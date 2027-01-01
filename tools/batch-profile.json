@@ -1,0 +1,69 @@
+{
+  "version": "1.1.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "NL-TOESLAGEN-EUR: Strict non-negative EUR parser (0.00..500000.00, 2 decimal places / cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "householdTypeField": {
+      "kind": "field",
+      "basis": "Household type enum (single / partner_2p / family_3p)",
+      "regional": true
+    },
+    "ageBracketField": {
+      "kind": "field",
+      "basis": "Age bracket enum (adult_21plus / youth_18_20)",
+      "regional": true
+    },
+    "incomeField": {
+      "kind": "field",
+      "basis": "Annual toetsingsinkomen in EUR (0.00..500000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "wealthField": {
+      "kind": "field",
+      "basis": "Box 3 net wealth on 1 Jan 2026 in EUR (0.00..5000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "rentField": {
+      "kind": "field",
+      "basis": "Monthly rekenhuur in EUR (0.00..5000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "zorgIncomeSingleCap": {
+      "kind": "boundary",
+      "basis": "Zorgtoeslag 2026 single income cap: <= EUR 40,857.00 is eligible (true); EUR 40,857.01 is ineligible (false)",
+      "regional": true
+    },
+    "huurWealthSingleCap": {
+      "kind": "boundary",
+      "basis": "Huurtoeslag 2026 single Box 3 wealth cap: <= EUR 38,479.00 passes (true); EUR 38,479.01 fails (false)",
+      "regional": true
+    },
+    "huurAdultRentCap": {
+      "kind": "boundary",
+      "basis": "Huurtoeslag 2026 adult (21+) standard rent cap: <= EUR 932.93 passes caps (true); EUR 932.94 triggers 2026 reform capped calculation (huurEligibleByCaps=false)",
+      "regional": true
+    }
+  }
+}
